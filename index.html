@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noimageindex">
+<title>H-number 岡本省吾の名刺</title>
+<style>
+:root{--ground:#F7F4EF;--ink:#14233B;--gold:#D5B567;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:"Hiragino Mincho ProN","Yu Mincho",serif;line-height:1.7}
+main{max-width:480px;margin:0 auto;padding:24px 16px calc(32px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:16px}
+h1{font-size:20px;margin:0;text-align:center}
+img{display:block;width:100%;height:auto;border-radius:6px}
+button{font:inherit;font-size:18px;min-height:52px;border-radius:8px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;width:100%}
+button.primary{background:var(--ink);color:var(--ground)}
+button:disabled{opacity:.5}
+button.cancel{border-color:transparent;text-decoration:underline;text-underline-offset:4px;margin-top:2px}
+button:focus-visible{outline:3px solid #8A6A14;outline-offset:2px}
+p{margin:0}
+#msg{min-height:1.7em;font-size:16px;text-align:center;font-weight:600}
+.hint{font-size:14px;text-align:center}
+#back{position:fixed;inset:0;background:rgba(10,18,32,.65);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+#back[hidden]{display:none}
+#box{background:var(--ground);border-top:6px solid var(--gold);border-radius:14px;padding:20px 20px 12px;width:100%;max-width:440px;max-height:100%;overflow-y:auto}
+.step{display:flex;flex-direction:column;gap:12px}
+.step[hidden]{display:none}
+#box h2{margin:0;font-size:21px;line-height:1.5;text-align:center}
+#how,#note2{font-size:15px;text-align:center;text-wrap:balance}
+.hint{text-wrap:balance}
+</style>
+</head>
+<body>
+<main>
+<h1>H-number　岡本 省吾</h1>
+<img id="card" src="meishi.jpg" width="1620" height="1994" alt="H-number 代表 岡本省吾の名刺。表と裏">
+<button id="both" class="primary" type="button" disabled>写真と連絡先の両方に追加する</button>
+<button id="contact" type="button">連絡先に追加する</button>
+<button id="save" type="button" disabled>写真に保存する</button>
+<p id="msg" role="status"></p>
+<p class="hint">うまく保存できないときは、名刺の画像を長押しして「写真に追加」（Androidは「画像をダウンロード」）を選んでください。</p>
+</main>
+<div id="back" hidden>
+<div id="box" role="dialog" aria-modal="true" aria-label="名刺の保存">
+<div id="step1" class="step">
+<h2>この名刺をスマホに<br>保存しますか？</h2>
+<p id="how"></p>
+<button id="p-both" class="primary" type="button">写真と連絡先の両方に追加する</button>
+<button id="p-contact" type="button">連絡先に追加する</button>
+<button id="p-photo" type="button">写真に保存する</button>
+<button id="p-cancel" class="cancel" type="button">キャンセル</button>
+</div>
+<div id="step2" class="step" hidden>
+<h2>つづけて、連絡先に<br>追加します</h2>
+<p id="note2"></p>
+<button id="p-next" class="primary" type="button">連絡先に追加する</button>
+<button id="p-cancel2" class="cancel" type="button">キャンセル</button>
+</div>
+</div>
+</div>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var ua = navigator.userAgent;
+  var isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var inApp = /Line\/|Instagram|FBAN|FBAV|MicroMessenger/.test(ua);
+  var NAME = 'H-number_okamoto_meishi.jpg';
+  var file = null, url = null;
+  function say(t){ $('msg').textContent = t; }
+  function canShare(){ return !!(file && navigator.share && navigator.canShare && navigator.canShare({files:[file]})); }
+  function open(step){
+    $('step1').hidden = step !== 1; $('step2').hidden = step !== 2; $('back').hidden = false;
+    $(step === 1 ? 'p-both' : 'p-next').focus({preventScroll:true});
+  }
+  function close(){ $('back').hidden = true; }
+  function download(href, name){
+    var a = document.createElement('a'); a.href = href; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  function longPress(both){
+    say('名刺の画像を長押しして「写真に追加」を選んでください。' + (both ? 'そのあと「連絡先に追加する」を押してください。' : ''));
+  }
+  // 2つ目の操作はもう一度ボタンを押してもらう（メニューが重ならないようにするため）
+  function askContact(note){ $('note2').textContent = note; open(2); }
+  // 共有は、ボタンを押した直後に待ち時間なしで呼ぶ必要があるため、画像は先に読み込んでおく
+  function savePhoto(both){
+    if(!file){ longPress(both); return; }
+    if(isIOS){
+      if(!canShare()){ longPress(both); return; }
+      say('メニューの「画像を保存」を押してください。');
+      navigator.share({files:[file]}).then(function(){
+        say('「画像を保存」を選んだ場合は、写真アプリに入っています。');
+        if(both) askContact('写真のメニューは閉じました。次は連絡先です。');
+      }).catch(function(e){
+        if(e && e.name === 'AbortError'){ say('写真の保存をやめました。'); if(both) open(1); }
+        else longPress(both);
+      });
+      return;
+    }
+    if(inApp){ longPress(both); return; }
+    download(url, NAME);
+    say('ダウンロードしました。写真アプリ（ギャラリー）で確認してください。');
+    if(both) askContact('画像のダウンロードを始めました。次は連絡先です。');
+  }
+  function addContact(){
+    var bytes = Uint8Array.from(atob('QkVHSU46VkNBUkQNClZFUlNJT046My4wDQpOOuWyoeacrDvnnIHlkL47OzsNCkZOOuWyoeacrCDnnIHlkL4NClgtUEhPTkVUSUMtTEFTVC1OQU1FOuOBiuOBi+OCguOBqA0KWC1QSE9ORVRJQy1GSVJTVC1OQU1FOuOBl+OCh+OBhuOBlA0KT1JHOkgtbnVtYmVyDQpUSVRMRTrku6PooagNClRFTDtUWVBFPUNFTEw6MDkwLTM2NTAtODM5NQ0KRU1BSUw7VFlQRT1JTlRFUk5FVDpobnVtYmVyMDA3QGljbG91ZC5jb20NCkFEUjtUWVBFPVdPUks6Ozs75aer6Lev5biCO+WFteW6q+ecjDs75pel5pysDQpOT1RFOkFJ44KS5rS755So44GX44Gf57WM5Za25pSv5o+044O76Kq/5p+744O744OH44O844K/5YiG5p6Q44O75LyB55S75Yi25L2cDQpFTkQ6VkNBUkQNCg=='), function(c){ return c.charCodeAt(0); });
+    download(URL.createObjectURL(new Blob([bytes], {type:'text/vcard'})), 'H-number_okamoto.vcf');
+    say('開いた画面で連絡先に追加してください。登録済みなら、その画面でキャンセルできます。');
+  }
+  $('how').textContent = inApp
+    ? 'このアプリの中の画面では写真を保存できないことがあります。メニューから「ブラウザで開く」を選ぶと確実です。'
+    : isIOS ? '写真は、出てくるメニューで「画像を保存」を押すと入ります。'
+            : '写真は、画像をダウンロードして保存します。';
+  $('p-photo').addEventListener('click', function(){ close(); savePhoto(false); });
+  $('p-contact').addEventListener('click', function(){ close(); addContact(); });
+  $('p-both').addEventListener('click', function(){ close(); savePhoto(true); });
+  $('p-next').addEventListener('click', function(){ close(); addContact(); });
+  $('p-cancel').addEventListener('click', close);
+  $('p-cancel2').addEventListener('click', close);
+  $('back').addEventListener('keydown', function(e){ if(e.key === 'Escape') close(); });
+  $('save').addEventListener('click', function(){ savePhoto(false); });
+  $('contact').addEventListener('click', addContact);
+  $('both').addEventListener('click', function(){ savePhoto(true); });
+  function enable(){ $('save').disabled = false; $('both').disabled = false; }
+  fetch('meishi.jpg').then(function(r){ if(!r.ok) throw 0; return r.blob(); }).then(function(b){
+    file = new File([b], NAME, {type:'image/jpeg'}); url = URL.createObjectURL(b); enable(); open(1);
+  }).catch(function(){ enable(); longPress(false); });
+})();
+</script>
+</body>
+</html>
