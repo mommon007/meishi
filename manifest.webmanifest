@@ -1,0 +1,2 @@
+{"name":"H-number 名刺QR","short_name":"名刺QR","start_url":"./qr.html","scope":"./","display":"standalone","background_color":"#FFFFFF","theme_color":"#FFFFFF",
+"icons":[{"src":"icon.png","sizes":"180x180","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"}]}
